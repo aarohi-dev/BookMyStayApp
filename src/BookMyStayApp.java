@@ -1,98 +1,60 @@
-import java.util.HashMap;
-import java.util.Map;
+import java.util.LinkedList;
+import java.util.Queue;
 
-abstract class Room {
-    protected String type;
-    protected int beds;
-    protected int size;
-    protected double price;
+class Reservation {
+    private String guestName;
+    private String roomType;
 
-    public Room(String type,int beds,int size,double price){
-        this.type=type;
-        this.beds=beds;
-        this.size=size;
-        this.price=price;
+    public Reservation(String guestName, String roomType) {
+        this.guestName = guestName;
+        this.roomType = roomType;
     }
 
-    public String getType(){
-        return type;
+    public String getGuestName() {
+        return guestName;
     }
 
-    public void displayDetails(){
-        System.out.println("Room Type: "+type);
-        System.out.println("Beds: "+beds);
-        System.out.println("Size: "+size+" sq ft");
-        System.out.println("Price: $"+price);
+    public String getRoomType() {
+        return roomType;
+    }
+
+    public void display() {
+        System.out.println("Guest: " + guestName + " | Requested Room: " + roomType);
     }
 }
 
-class SingleRoom extends Room{
-    public SingleRoom(){
-        super("Single",1,200,100);
-    }
-}
+class BookingRequestQueue {
+    private Queue<Reservation> queue;
 
-class DoubleRoom extends Room{
-    public DoubleRoom(){
-        super("Double",2,350,180);
-    }
-}
-
-class SuiteRoom extends Room{
-    public SuiteRoom(){
-        super("Suite",3,600,350);
-    }
-}
-
-class RoomInventory{
-    private HashMap<String,Integer> inventory;
-
-    public RoomInventory(){
-        inventory=new HashMap<>();
-        inventory.put("Single",10);
-        inventory.put("Double",7);
-        inventory.put("Suite",0);
+    public BookingRequestQueue() {
+        queue = new LinkedList<>();
     }
 
-    public int getAvailability(String type){
-        return inventory.getOrDefault(type,0);
+    public void addRequest(Reservation reservation) {
+        queue.add(reservation);
     }
 
-    public Map<String,Integer> getAllInventory(){
-        return inventory;
-    }
-}
-
-class RoomSearchService{
-    private RoomInventory inventory;
-    private HashMap<String,Room> rooms;
-
-    public RoomSearchService(RoomInventory inventory){
-        this.inventory=inventory;
-        rooms=new HashMap<>();
-        rooms.put("Single",new SingleRoom());
-        rooms.put("Double",new DoubleRoom());
-        rooms.put("Suite",new SuiteRoom());
-    }
-
-    public void searchAvailableRooms(){
-        for(String type:rooms.keySet()){
-            int available=inventory.getAvailability(type);
-            if(available>0){
-                Room room=rooms.get(type);
-                room.displayDetails();
-                System.out.println("Available: "+available);
-                System.out.println();
-            }
+    public void displayRequests() {
+        System.out.println("Booking Requests in Queue:\n");
+        for (Reservation r : queue) {
+            r.display();
         }
     }
 }
 
-public class UseCase4RoomSearch{
-    public static void main(String[] args){
-        RoomInventory inventory=new RoomInventory();
-        RoomSearchService searchService=new RoomSearchService(inventory);
-        System.out.println("Available Rooms\n");
-        searchService.searchAvailableRooms();
+public class UseCase5BookingRequestQueue {
+    public static void main(String[] args) {
+
+        BookingRequestQueue bookingQueue = new BookingRequestQueue();
+
+        Reservation r1 = new Reservation("Alice", "Single");
+        Reservation r2 = new Reservation("Bob", "Double");
+        Reservation r3 = new Reservation("Charlie", "Suite");
+
+        bookingQueue.addRequest(r1);
+        bookingQueue.addRequest(r2);
+        bookingQueue.addRequest(r3);
+
+        bookingQueue.displayRequests();
     }
 }
