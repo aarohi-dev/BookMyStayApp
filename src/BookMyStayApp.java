@@ -1,76 +1,48 @@
-abstract class Room {
-    protected int beds;
-    protected int size;
-    protected double price;
+import java.util.HashMap;
+import java.util.Map;
 
-    public Room(int beds, int size, double price) {
-        this.beds = beds;
-        this.size = size;
-        this.price = price;
+class RoomInventory {
+
+    private HashMap<String, Integer> inventory;
+
+    public RoomInventory() {
+        inventory = new HashMap<>();
+        inventory.put("Single Room", 10);
+        inventory.put("Double Room", 7);
+        inventory.put("Suite Room", 3);
     }
 
-    public abstract String getRoomType();
-
-    public void displayDetails() {
-        System.out.println("Room Type: " + getRoomType());
-        System.out.println("Beds: " + beds);
-        System.out.println("Size: " + size + " sq ft");
-        System.out.println("Price: $" + price);
-        System.out.println();
-    }
-}
-
-class SingleRoom extends Room {
-    public SingleRoom() {
-        super(1, 200, 100);
+    public int getAvailability(String roomType) {
+        return inventory.getOrDefault(roomType, 0);
     }
 
-    public String getRoomType() {
-        return "Single Room";
+    public void updateAvailability(String roomType, int count) {
+        inventory.put(roomType, count);
+    }
+
+    public void displayInventory() {
+        System.out.println("Current Room Inventory:\n");
+        for (Map.Entry<String, Integer> entry : inventory.entrySet()) {
+            System.out.println(entry.getKey() + " : " + entry.getValue());
+        }
     }
 }
 
-class DoubleRoom extends Room {
-    public DoubleRoom() {
-        super(2, 350, 180);
-    }
-
-    public String getRoomType() {
-        return "Double Room";
-    }
-}
-
-class SuiteRoom extends Room {
-    public SuiteRoom() {
-        super(3, 600, 350);
-    }
-
-    public String getRoomType() {
-        return "Suite Room";
-    }
-}
-
-public class UseCase2RoomInitialization {
+public class UseCase3InventorySetup {
 
     public static void main(String[] args) {
 
-        Room single = new SingleRoom();
-        Room doubleRoom = new DoubleRoom();
-        Room suite = new SuiteRoom();
+        RoomInventory inventory = new RoomInventory();
 
-        int singleAvailability = 10;
-        int doubleAvailability = 7;
-        int suiteAvailability = 3;
+        inventory.displayInventory();
 
-        System.out.println("Hotel Room Availability\n");
+        System.out.println("\nChecking availability for Double Room:");
+        System.out.println("Available: " + inventory.getAvailability("Double Room"));
 
-        single.displayDetails();
-        System.out.println("Available: " + singleAvailability + "\n");
+        System.out.println("\nUpdating availability for Double Room...");
+        inventory.updateAvailability("Double Room", 5);
 
-        doubleRoom.displayDetails();
-        System.out.println("Available: " + doubleAvailability + "\n");
-
-        suite.displayDetails();
-        System.out.println("Available: " + suiteAvailability + "\n");
+        System.out.println("\nUpdated Inventory:\n");
+        inventory.displayInventory();
     }
 }
