@@ -1,102 +1,57 @@
 import java.util.*;
 
-class InvalidBookingException extends Exception {
-    public InvalidBookingException(String message) {
-        super(message);
-    }
-}
+class UseCase10BookingCancellation {
+    static Map<String, String> bookings = new HashMap<>();
+    static Map<String, Integer> inventory = new HashMap<>();
+    static Stack<String> rollbackStack = new Stack<>();
+    static Set<String> cancelledBookings = new HashSet<>();
 
-class Reservation {
-    private String guestName;
-    private String roomType;
-
-    public Reservation(String guestName, String roomType) {
-        this.guestName = guestName;
-        this.roomType = roomType;
-    }
-
-    public String getGuestName() {
-        return guestName;
-    }
-
-    public String getRoomType() {
-        return roomType;
-    }
-}
-
-class RoomInventory {
-    private Map<String, Integer> inventory;
-
-    public RoomInventory() {
-        inventory = new HashMap<>();
+    public static void main(String[] args) {
         inventory.put("Single", 2);
         inventory.put("Double", 2);
-        inventory.put("Suite", 1);
+
+        bookRoom("B101", "Single", "R1");
+        bookRoom("B102", "Double", "R2");
+
+        cancelBooking("B101");
+        cancelBooking("B200");
+        cancelBooking("B101");
+
+        System.out.println("Final Inventory: " + inventory);
     }
 
-    public void validateRoomType(String roomType) throws InvalidBookingException {
-        if (!inventory.containsKey(roomType)) {
-            throw new InvalidBookingException("Invalid room type: " + roomType);
+    static void bookRoom(String bookingId, String roomType, String roomId) {
+        if (inventory.get(roomType) > 0) {
+            bookings.put(bookingId, roomType + ":" + roomId);
+            inventory.put(roomType, inventory.get(roomType) - 1);
+            System.out.println("Booked " + bookingId + " -> " + roomId);
+        } else {
+            System.out.println("No rooms available for " + roomType);
         }
     }
 
-    public void checkAvailability(String roomType) throws InvalidBookingException {
-        int available = inventory.get(roomType);
-        if (available <= 0) {
-            throw new InvalidBookingException("No available rooms for type: " + roomType);
-        }
-    }
-
-    public void allocateRoom(String roomType) {
-        inventory.put(roomType, inventory.get(roomType) - 1);
-    }
-
-    public void displayInventory() {
-        System.out.println("Current Inventory:");
-        for (String type : inventory.keySet()) {
-            System.out.println(type + " : " + inventory.get(type));
-        }
-    }
-}
-
-class InvalidBookingValidator {
-    private RoomInventory inventory;
-
-    public InvalidBookingValidator(RoomInventory inventory) {
-        this.inventory = inventory;
-    }
-
-    public void validate(Reservation reservation) throws InvalidBookingException {
-        inventory.validateRoomType(reservation.getRoomType());
-        inventory.checkAvailability(reservation.getRoomType());
-    }
-}
-
-public class UseCase9ErrorHandlingValidation {
-    public static void main(String[] args) {
-
-        RoomInventory inventory = new RoomInventory();
-        InvalidBookingValidator validator = new InvalidBookingValidator(inventory);
-
-        Reservation r1 = new Reservation("Alice", "Single");
-        Reservation r2 = new Reservation("Bob", "Luxury");
-
-        try {
-            validator.validate(r1);
-            inventory.allocateRoom(r1.getRoomType());
-            System.out.println("Booking confirmed for " + r1.getGuestName());
-        } catch (InvalidBookingException e) {
-            System.out.println("Booking failed: " + e.getMessage());
+    static void cancelBooking(String bookingId) {
+        if (!bookings.containsKey(bookingId)) {
+            System.out.println("Invalid booking ID: " + bookingId);
+            return;
         }
 
-        try {
-            validator.validate(r2);
-            inventory.allocateRoom(r2.getRoomType());
-            System.out.println("Booking confirmed for " + r2.getGuestName());
-        } catch (InvalidBookingException e) {
-            System.out.println("Booking failed: " + e.getMessage());
+        if (cancelledBookings.contains(bookingId)) {
+            System.out.println("Already cancelled: " + bookingId);
+            return;
         }
 
-        inventory.displayInventory();
+        String data = bookings.get(bookingId);
+        String[] parts = data.split(":");
+        String roomType = parts[0];
+        String roomId = parts[1];
+
+        rollbackStack.push(roomId);
+
+        inventory.put(roomType, inventory.get(roomType) + 1);
+
+        cancelledBookings.add(bookingId);
+
+        System.out.println("Cancelled " + bookingId + ", Room Released: " + rollbackStack.pop());
     }
 }
