@@ -1,57 +1,46 @@
 import java.util.*;
 
-class UseCase10BookingCancellation {
-    static Map<String, String> bookings = new HashMap<>();
+class UseCase11ConcurrentBookingSimulation {
     static Map<String, Integer> inventory = new HashMap<>();
-    static Stack<String> rollbackStack = new Stack<>();
-    static Set<String> cancelledBookings = new HashSet<>();
+    static Queue<String> bookingQueue = new LinkedList<>();
 
     public static void main(String[] args) {
         inventory.put("Single", 2);
-        inventory.put("Double", 2);
 
-        bookRoom("B101", "Single", "R1");
-        bookRoom("B102", "Double", "R2");
+        bookingQueue.add("Guest1");
+        bookingQueue.add("Guest2");
+        bookingQueue.add("Guest3");
+        bookingQueue.add("Guest4");
 
-        cancelBooking("B101");
-        cancelBooking("B200");
-        cancelBooking("B101");
+        Thread t1 = new Thread(new BookingProcessor(), "Thread-1");
+        Thread t2 = new Thread(new BookingProcessor(), "Thread-2");
 
-        System.out.println("Final Inventory: " + inventory);
+        t1.start();
+        t2.start();
     }
 
-    static void bookRoom(String bookingId, String roomType, String roomId) {
-        if (inventory.get(roomType) > 0) {
-            bookings.put(bookingId, roomType + ":" + roomId);
-            inventory.put(roomType, inventory.get(roomType) - 1);
-            System.out.println("Booked " + bookingId + " -> " + roomId);
-        } else {
-            System.out.println("No rooms available for " + roomType);
-        }
-    }
-
-    static void cancelBooking(String bookingId) {
-        if (!bookings.containsKey(bookingId)) {
-            System.out.println("Invalid booking ID: " + bookingId);
-            return;
+    static class BookingProcessor implements Runnable {
+        public void run() {
+            while (true) {
+                String guest;
+                synchronized (bookingQueue) {
+                    if (bookingQueue.isEmpty()) break;
+                    guest = bookingQueue.poll();
+                }
+                processBooking(guest);
+            }
         }
 
-        if (cancelledBookings.contains(bookingId)) {
-            System.out.println("Already cancelled: " + bookingId);
-            return;
+        void processBooking(String guest) {
+            synchronized (inventory) {
+                int available = inventory.get("Single");
+                if (available > 0) {
+                    inventory.put("Single", available - 1);
+                    System.out.println(Thread.currentThread().getName() + " booked room for " + guest);
+                } else {
+                    System.out.println(Thread.currentThread().getName() + " failed for " + guest + " (No rooms)");
+                }
+            }
         }
-
-        String data = bookings.get(bookingId);
-        String[] parts = data.split(":");
-        String roomType = parts[0];
-        String roomId = parts[1];
-
-        rollbackStack.push(roomId);
-
-        inventory.put(roomType, inventory.get(roomType) + 1);
-
-        cancelledBookings.add(bookingId);
-
-        System.out.println("Cancelled " + bookingId + ", Room Released: " + rollbackStack.pop());
     }
 }
