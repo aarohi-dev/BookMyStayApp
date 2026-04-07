@@ -1,46 +1,63 @@
+import java.io.*;
 import java.util.*;
 
-class UseCase11ConcurrentBookingSimulation {
+class UseCase12DataPersistenceRecovery {
+    static Map<String, String> bookings = new HashMap<>();
     static Map<String, Integer> inventory = new HashMap<>();
-    static Queue<String> bookingQueue = new LinkedList<>();
+    static final String FILE_NAME = "data.ser";
 
     public static void main(String[] args) {
-        inventory.put("Single", 2);
+        loadData();
 
-        bookingQueue.add("Guest1");
-        bookingQueue.add("Guest2");
-        bookingQueue.add("Guest3");
-        bookingQueue.add("Guest4");
+        inventory.putIfAbsent("Single", 2);
 
-        Thread t1 = new Thread(new BookingProcessor(), "Thread-1");
-        Thread t2 = new Thread(new BookingProcessor(), "Thread-2");
+        bookRoom("B101", "Single");
+        bookRoom("B102", "Single");
 
-        t1.start();
-        t2.start();
+        saveData();
+
+        System.out.println("System Restarting...\n");
+
+        bookings.clear();
+        inventory.clear();
+
+        loadData();
+
+        System.out.println("Recovered Bookings: " + bookings);
+        System.out.println("Recovered Inventory: " + inventory);
     }
 
-    static class BookingProcessor implements Runnable {
-        public void run() {
-            while (true) {
-                String guest;
-                synchronized (bookingQueue) {
-                    if (bookingQueue.isEmpty()) break;
-                    guest = bookingQueue.poll();
-                }
-                processBooking(guest);
-            }
+    static void bookRoom(String bookingId, String roomType) {
+        if (inventory.get(roomType) > 0) {
+            bookings.put(bookingId, roomType);
+            inventory.put(roomType, inventory.get(roomType) - 1);
+            System.out.println("Booked: " + bookingId);
+        } else {
+            System.out.println("No rooms available");
         }
+    }
 
-        void processBooking(String guest) {
-            synchronized (inventory) {
-                int available = inventory.get("Single");
-                if (available > 0) {
-                    inventory.put("Single", available - 1);
-                    System.out.println(Thread.currentThread().getName() + " booked room for " + guest);
-                } else {
-                    System.out.println(Thread.currentThread().getName() + " failed for " + guest + " (No rooms)");
-                }
-            }
+    static void saveData() {
+        try {
+            ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(FILE_NAME));
+            oos.writeObject(bookings);
+            oos.writeObject(inventory);
+            oos.close();
+            System.out.println("Data Saved");
+        } catch (Exception e) {
+            System.out.println("Error Saving Data");
+        }
+    }
+
+    static void loadData() {
+        try {
+            ObjectInputStream ois = new ObjectInputStream(new FileInputStream(FILE_NAME));
+            bookings = (Map<String, String>) ois.readObject();
+            inventory = (Map<String, Integer>) ois.readObject();
+            ois.close();
+            System.out.println("Data Loaded");
+        } catch (Exception e) {
+            System.out.println("No Previous Data Found, Starting Fresh");
         }
     }
 }
